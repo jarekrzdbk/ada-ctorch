@@ -298,6 +298,141 @@ package body Torch is
          Check_Error (Err);
       end return;
    end;
+
+   type Binary_Operation is access function
+     (L, R : Shadow_Tensor_Access;
+      E    : Ada_C_Error_Access) return Shadow_Tensor_Access;
+   pragma Convention (CPP, Binary_Operation);
+
+   function Wrap_Binary
+     (Left, Right : Tensor;
+      Operation   : Binary_Operation)
+      return Tensor
+   is
+      Err : aliased Ada_C_Error_Type;
+   begin
+      return Ret : Tensor :=
+        (Ada.Finalization.Controlled with
+         Shadow_Tensor => Operation
+           (Left.Shadow_Tensor, Right.Shadow_Tensor, Err'Unchecked_Access))
+      do
+         Check_Error (Err);
+      end return;
+   end Wrap_Binary;
+
+   function Add (Left, Right : Tensor) return Tensor is
+     (Wrap_Binary (Left, Right, New_Tensor_Add'Access));
+
+   function Subtract (Left, Right : Tensor) return Tensor is
+     (Wrap_Binary (Left, Right, New_Tensor_Subtract'Access));
+
+   function Multiply (Left, Right : Tensor) return Tensor is
+     (Wrap_Binary (Left, Right, New_Tensor_Multiply'Access));
+
+   function Divide (Left, Right : Tensor) return Tensor is
+     (Wrap_Binary (Left, Right, New_Tensor_Divide'Access));
+
+   function Add (Value : Tensor; Scalar_Value : Long_Float) return Tensor is
+      Err : aliased Ada_C_Error_Type;
+   begin
+      return Ret : Tensor :=
+        (Ada.Finalization.Controlled with
+         Shadow_Tensor => New_Tensor_Add_Scalar
+           (Value.Shadow_Tensor, C_Double (Scalar_Value),
+            Err'Unchecked_Access))
+      do
+         Check_Error (Err);
+      end return;
+   end Add;
+
+   function Multiply
+     (Value : Tensor; Scalar_Value : Long_Float) return Tensor
+   is
+      Err : aliased Ada_C_Error_Type;
+   begin
+      return Ret : Tensor :=
+        (Ada.Finalization.Controlled with
+         Shadow_Tensor => New_Tensor_Multiply_Scalar
+           (Value.Shadow_Tensor, C_Double (Scalar_Value),
+            Err'Unchecked_Access))
+      do
+         Check_Error (Err);
+      end return;
+   end Multiply;
+
+   function Power (Value : Tensor; Exponent : Long_Float) return Tensor is
+      Err : aliased Ada_C_Error_Type;
+   begin
+      return Ret : Tensor :=
+        (Ada.Finalization.Controlled with
+         Shadow_Tensor => New_Tensor_Power_Scalar
+           (Value.Shadow_Tensor, C_Double (Exponent), Err'Unchecked_Access))
+      do
+         Check_Error (Err);
+      end return;
+   end Power;
+
+   function Matmul (Left, Right : Tensor) return Tensor is
+     (Wrap_Binary (Left, Right, New_Tensor_Matmul'Access));
+
+   function Mse_Loss (Output, Target : Tensor) return Tensor is
+     (Wrap_Binary (Output, Target, New_Tensor_Mse_Loss'Access));
+
+   function Smooth_L1_Loss (Output, Target : Tensor) return Tensor is
+     (Wrap_Binary (Output, Target, New_Tensor_Smooth_L1_Loss'Access));
+
+   function Bce_Loss (Output, Target : Tensor) return Tensor is
+     (Wrap_Binary (Output, Target, New_Tensor_Bce_Loss'Access));
+
+   function Leaky_Relu
+     (X : Tensor; Negative_Slope : Long_Float := 0.01) return Tensor
+   is
+      Err : aliased Ada_C_Error_Type;
+   begin
+      return Result : Tensor :=
+        (Ada.Finalization.Controlled with
+         Shadow_Tensor => New_Tensor_Leaky_Relu
+           (X.Shadow_Tensor, C_Double (Negative_Slope), Err'Unchecked_Access))
+      do
+         Check_Error (Err);
+      end return;
+   end Leaky_Relu;
+
+   function Sigmoid (X : Tensor) return Tensor is
+      Err : aliased Ada_C_Error_Type;
+   begin
+      return Result : Tensor :=
+        (Ada.Finalization.Controlled with
+         Shadow_Tensor => New_Tensor_Sigmoid
+           (X.Shadow_Tensor, Err'Unchecked_Access))
+      do
+         Check_Error (Err);
+      end return;
+   end Sigmoid;
+
+   function Tanh (X : Tensor) return Tensor is
+      Err : aliased Ada_C_Error_Type;
+   begin
+      return Result : Tensor :=
+        (Ada.Finalization.Controlled with
+         Shadow_Tensor => New_Tensor_Tanh
+           (X.Shadow_Tensor, Err'Unchecked_Access))
+      do
+         Check_Error (Err);
+      end return;
+   end Tanh;
+
+   function Detach (X : Tensor) return Tensor is
+      Err : aliased Ada_C_Error_Type;
+   begin
+      return Result : Tensor :=
+        (Ada.Finalization.Controlled with
+         Shadow_Tensor => New_Tensor_Detach
+           (X.Shadow_Tensor, Err'Unchecked_Access))
+      do
+         Check_Error (Err);
+      end return;
+   end Detach;
    
    function Size (T : Tensor; Dimension_Idx : Int64_T) return Int64_T is
       Err : aliased Ada_C_Error_Type;

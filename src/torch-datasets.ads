@@ -11,6 +11,11 @@ package Torch.Datasets is
    for Dataset_Mode'Size use 8;
    
    type Dataset is tagged limited private;
+
+   --  Build a reusable dataset from two tensors.  Dimension zero is the
+   --  sample number in both tensors; the remaining data dimensions can
+   --  represent table columns, an image, or a sensor sequence.
+   function Make_Tensor_Dataset (Data, Targets : Tensor) return Dataset;
    
    function Make_Normalised (D : Dataset; X, Y : Long_Float) return Dataset;
    

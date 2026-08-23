@@ -1,24 +1,5 @@
 #--*- Makefile -*--
 
-## CFLAGS = -Isrc/cpp -I${HOME}/install/pytorch/pytorch-main-commit-d3d655ad14e/include/torch/csrc/api/include -I${HOME}/install/pytorch/pytorch-main-commit-d3d655ad14e/include
-## 
-## CPPFLAGS = -Isrc/cpp -I${HOME}/install/pytorch/pytorch-main-commit-d3d655ad14e/include/torch/csrc/api/include -I${HOME}/install/pytorch/pytorch-main-commit-d3d655ad14e/include
-##
-## LDFLAGS = ${HOME}/install/pytorch/pytorch-main-commit-d3d655ad14e/lib/libtorch_cpu.so ${HOME}/install/pytorch/pytorch-main-commit-d3d655ad14e/lib/libc10.so
-##
-## ALIRE_PATH = ${HOME}/.alire/bin
-## 
-## PATH := ${ALIRE_PATH}:${PATH}
-## 
-## APPTAINERENV_APPEND_PATH = ${ALIRE_PATH}
-## export APPTAINERENV_APPEND_PATH
-## 
-## GNATMAKE_OPTIONS =  -largs $$HOME/install/pytorch/pytorch-main-commit-d3d655ad14e/lib/libtorch_cpu.so $$HOME/install/pytorch/pytorch-main-commit-d3d655ad14e/lib/libc10.so -lstdc++
-## 
-## GNATMAKE_SRC_OPTIONS = -Isrc/ -Llib
-## 
-## gnatmake = ${HOME}/src/pytorch/build-e959dd017d7/python-ubuntu.sif gnatmake
-
 PYTORCH_INSTALL_DIR = externals/install/pytorch/pytorch-main-commit-393c8054edc
 
 CFLAGS = -Isrc/cpp -I${PYTORCH_INSTALL_DIR}/include/torch/csrc/api/include -I${PYTORCH_INSTALL_DIR}/include
@@ -27,14 +8,7 @@ CPPFLAGS = -std=c++20 -Isrc/cpp -I${PYTORCH_INSTALL_DIR}/include/torch/csrc/api/
 
 LDFLAGS = ${PYTORCH_INSTALL_DIR}/lib/libtorch_cpu.so ${PYTORCH_INSTALL_DIR}/lib/libc10.so
 
-ALIRE_PATH = ${HOME}/.alire/bin
-
-PATH := ${ALIRE_PATH}:${PATH}
-
-APPTAINERENV_APPEND_PATH = ${ALIRE_PATH}
-export APPTAINERENV_APPEND_PATH
-
-GNATMAKE_OPTIONS =  -largs ${PYTORCH_INSTALL_DIR}/lib/libtorch_cpu.so ${PYTORCH_INSTALL_DIR}/lib/libc10.so -lstdc++
+GNATMAKE_OPTIONS =  -largs ${PYTORCH_INSTALL_DIR}/lib/libtorch_cpu.so ${PYTORCH_INSTALL_DIR}/lib/libc10.so -lstdc++ -lpng -ljpeg -lm
 
 GNATMAKE_SRC_OPTIONS = -Isrc/ -Igenerated/ -Llib
 

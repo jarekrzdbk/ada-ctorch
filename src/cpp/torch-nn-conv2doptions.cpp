@@ -14,7 +14,12 @@ extern "C" {
 
 torch::nn::Conv2dOptions* new_AdaShadowConv2dOptions (int64_t x,
                                                       int64_t y,
-                                                      int64_t ks)
+                                                      int64_t ks,
+                                                      int64_t stride,
+                                                      int64_t padding,
+                                                      int64_t dilation,
+                                                      int64_t groups,
+                                                      int8_t bias)
 {
     // We will handle allocation failure on the Ada side, no need to
     // throw (raise) and exception here:
@@ -22,7 +27,15 @@ torch::nn::Conv2dOptions* new_AdaShadowConv2dOptions (int64_t x,
 #ifdef ADA_CTORCH_DEBUG_PRINT
     cout << "Creating a new shadow Conv2dOptions object for Ada variable" << endl;
 #endif
-    return new (std::nothrow) torch::nn::Conv2dOptions (x, y, ks);
+    auto *options = new (std::nothrow) torch::nn::Conv2dOptions (x, y, ks);
+    if (options) {
+        options->stride(stride)
+            .padding(padding)
+            .dilation(dilation)
+            .groups(groups)
+            .bias(bias != 0);
+    }
+    return options;
 }
 
 void delete_AdaShadowConv2dOptions (torch::nn::Conv2dOptions* shadow_object)

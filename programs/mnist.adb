@@ -15,66 +15,39 @@ with Torch.Datasets.MNIST; use Torch.Datasets.MNIST;
 with Torch.Datasets.Loaders; use Torch.Datasets.Loaders;
 
 with Torch.Optim; use Torch.Optim;
+with Torch.Models.MNIST;
 
 with Ada.Command_Line; use Ada.Command_Line;
 
 procedure MNIST is
    
-   Number_Of_Epochs : constant Long_Integer := 10;   
+   Number_Of_Epochs : Long_Integer := 10;
    Log_Interval     : constant Long_Integer := 10;
    
 begin
+
+   if Argument_Count > 2 then
+      Number_Of_Epochs := Long_Integer'Value (Argument (3));
+      if Number_Of_Epochs < 1 then
+         raise Constraint_Error with "number of epochs must be positive";
+      end if;
+   end if;
    
    Torch.Manual_Seed (1);
    
    declare
       
       Device_Kind : Torch.Device_Kind_Type := Torch.CPU;
-      
-      type Net_Type is new Torch.NN.Module with record
-         Conv1   : Torch.NN.Conv2d := Make_Conv2d (1,  10, Kernel_Size => 5);
-         Conv2   : Torch.NN.Conv2d := Make_Conv2d (10, 20, Kernel_Size => 5);
-         Dropout : Torch.NN.Dropout2d;
-         Fc1     : Torch.NN.Linear := Make_Linear (320, 50);
-         Fc2     : Torch.NN.Linear := Make_Linear (50, 10);
-      end record;
-      
-      overriding
-      procedure Initialize (N : in out Net_Type);
-      
-      overriding
-      function Forward (Self : in out Net_Type; X : Tensor) return Tensor;
-      
-      overriding procedure Initialize (N : in out Net_Type) is
-      begin
-         pragma Debug (Put_Line (">> Initialising Net_Type"));
-         Initialize (Torch.NN.Module (N));
-         pragma Debug (Put_Line (">> Registering convolutional layers"));
-         N.Register_Module ("Conv1", N.Conv1);
-         N.Register_Module ("Conv2", N.Conv2);
-         N.Register_Module ("Drop", N.Dropout);
-         N.Register_Module ("Fc1", N.Fc1);
-         N.Register_Module ("Fc2", N.Fc2);
-      end;
-      
-      overriding
-      function Forward (Self : in out Net_Type; X : Tensor) return Tensor is
-         Y : Tensor := X;
-      begin
-         Y := Torch.Relu (Max_Pool2d (Self.Conv1.Forward (Y), 2));
-         Y := Torch.Relu (Max_Pool2d (Self.Dropout.Forward 
-                                        (Self.Conv2.Forward (Y)), 2));
-         Y := Y.View ((-1, 320));
-         Y := Torch.Relu (Self.Fc1.Forward (Y));
-         Y := Torch.Dropout (Y, 0.5, Is_Training => Self.Is_Training);
-         Y := Self.Fc2.Forward (Y);
-         return Torch.Log_Softmax (Y, Dim => 1);
-      end;
-      
+
+      subtype Net_Type is Torch.Models.MNIST.Net_Type;
+
       Net : Net_Type;
       
       Root_Dir : constant String :=
         (if Argument_Count > 0 then Argument (1) else "data/");
+
+      Model_Path : constant String :=
+        (if Argument_Count > 1 then Argument (2) else "mnist-model.pt");
       
       Train_Mnist_Dataset : Torch.Datasets.Dataset :=
         Make_Stacked (
@@ -253,6 +226,10 @@ begin
          Train (Epoch, Net, Device, Train_Loader, Optimiser, Train_Dataset_Size);
          Test  (Net, Device, Test_Loader, Test_Dataset_Size);
       end loop;
+
+      Net.Eval;
+      Net.Save (Model_Path);
+      Put_Line ("Saved trained model to """ & Model_Path & """.");
    end; -- declare
    
 end MNIST;

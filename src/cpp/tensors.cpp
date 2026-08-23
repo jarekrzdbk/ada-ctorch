@@ -160,6 +160,128 @@ extern "C" {
         return NULL;
     }
 
+    AdaShadowTensor* new_tensor_add(AdaShadowTensor* left,
+                                    AdaShadowTensor* right,
+                                    ada_c_error_type* err)
+    {
+        try { return new AdaShadowTensor(left->tensor + right->tensor); }
+        catch (...) { handle_exception(err, __FUNCTION__); return nullptr; }
+    }
+
+    AdaShadowTensor* new_tensor_subtract(AdaShadowTensor* left,
+                                         AdaShadowTensor* right,
+                                         ada_c_error_type* err)
+    {
+        try { return new AdaShadowTensor(left->tensor - right->tensor); }
+        catch (...) { handle_exception(err, __FUNCTION__); return nullptr; }
+    }
+
+    AdaShadowTensor* new_tensor_multiply(AdaShadowTensor* left,
+                                         AdaShadowTensor* right,
+                                         ada_c_error_type* err)
+    {
+        try { return new AdaShadowTensor(left->tensor * right->tensor); }
+        catch (...) { handle_exception(err, __FUNCTION__); return nullptr; }
+    }
+
+    AdaShadowTensor* new_tensor_divide(AdaShadowTensor* left,
+                                       AdaShadowTensor* right,
+                                       ada_c_error_type* err)
+    {
+        try { return new AdaShadowTensor(left->tensor / right->tensor); }
+        catch (...) { handle_exception(err, __FUNCTION__); return nullptr; }
+    }
+
+    AdaShadowTensor* new_tensor_add_scalar(AdaShadowTensor* tensor,
+                                           double value,
+                                           ada_c_error_type* err)
+    {
+        try { return new AdaShadowTensor(tensor->tensor + value); }
+        catch (...) { handle_exception(err, __FUNCTION__); return nullptr; }
+    }
+
+    AdaShadowTensor* new_tensor_multiply_scalar(AdaShadowTensor* tensor,
+                                                double value,
+                                                ada_c_error_type* err)
+    {
+        try { return new AdaShadowTensor(tensor->tensor * value); }
+        catch (...) { handle_exception(err, __FUNCTION__); return nullptr; }
+    }
+
+    AdaShadowTensor* new_tensor_power_scalar(AdaShadowTensor* tensor,
+                                             double exponent,
+                                             ada_c_error_type* err)
+    {
+        try { return new AdaShadowTensor(torch::pow(tensor->tensor, exponent)); }
+        catch (...) { handle_exception(err, __FUNCTION__); return nullptr; }
+    }
+
+    AdaShadowTensor* new_tensor_matmul(AdaShadowTensor* left,
+                                       AdaShadowTensor* right,
+                                       ada_c_error_type* err)
+    {
+        try { return new AdaShadowTensor(torch::matmul(left->tensor,
+                                                       right->tensor)); }
+        catch (...) { handle_exception(err, __FUNCTION__); return nullptr; }
+    }
+
+    AdaShadowTensor* new_tensor_mse_loss(AdaShadowTensor* output,
+                                         AdaShadowTensor* target,
+                                         ada_c_error_type* err)
+    {
+        try { return new AdaShadowTensor(torch::mse_loss(output->tensor,
+                                                         target->tensor)); }
+        catch (...) { handle_exception(err, __FUNCTION__); return nullptr; }
+    }
+
+    AdaShadowTensor* new_tensor_smooth_l1_loss(AdaShadowTensor* output,
+                                               AdaShadowTensor* target,
+                                               ada_c_error_type* err)
+    {
+        try { return new AdaShadowTensor(torch::smooth_l1_loss(output->tensor,
+                                                               target->tensor)); }
+        catch (...) { handle_exception(err, __FUNCTION__); return nullptr; }
+    }
+
+    AdaShadowTensor* new_tensor_bce_loss(AdaShadowTensor* output,
+                                         AdaShadowTensor* target,
+                                         ada_c_error_type* err)
+    {
+        try { return new AdaShadowTensor(torch::binary_cross_entropy(
+                    output->tensor, target->tensor)); }
+        catch (...) { handle_exception(err, __FUNCTION__); return nullptr; }
+    }
+
+    AdaShadowTensor* new_tensor_leaky_relu(AdaShadowTensor* input,
+                                           double negative_slope,
+                                           ada_c_error_type* err)
+    {
+        try { return new AdaShadowTensor(torch::leaky_relu(input->tensor,
+                                                           negative_slope)); }
+        catch (...) { handle_exception(err, __FUNCTION__); return nullptr; }
+    }
+
+    AdaShadowTensor* new_tensor_sigmoid(AdaShadowTensor* input,
+                                        ada_c_error_type* err)
+    {
+        try { return new AdaShadowTensor(torch::sigmoid(input->tensor)); }
+        catch (...) { handle_exception(err, __FUNCTION__); return nullptr; }
+    }
+
+    AdaShadowTensor* new_tensor_tanh(AdaShadowTensor* input,
+                                     ada_c_error_type* err)
+    {
+        try { return new AdaShadowTensor(torch::tanh(input->tensor)); }
+        catch (...) { handle_exception(err, __FUNCTION__); return nullptr; }
+    }
+
+    AdaShadowTensor* new_tensor_detach(AdaShadowTensor* input,
+                                       ada_c_error_type* err)
+    {
+        try { return new AdaShadowTensor(input->tensor.detach()); }
+        catch (...) { handle_exception(err, __FUNCTION__); return nullptr; }
+    }
+
     AdaShadowTensor*
     new_tensor_nll_loss_sum (AdaShadowTensor* output,
                              AdaShadowTensor* target,

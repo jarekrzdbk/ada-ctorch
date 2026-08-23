@@ -151,6 +151,37 @@ package Torch is
    function Nll_Loss_Sum (Output, Target : Tensor) return Tensor;
    
    function Nll_Loss_Sum (Output, Target : Tensor) return Float;
+
+   --  Element-by-element arithmetic.  Normal PyTorch broadcasting rules
+   --  apply when the input shapes differ.
+   function Add      (Left, Right : Tensor) return Tensor;
+   function Subtract (Left, Right : Tensor) return Tensor;
+   function Multiply (Left, Right : Tensor) return Tensor;
+   function Divide   (Left, Right : Tensor) return Tensor;
+   function Add      (Value : Tensor; Scalar_Value : Long_Float) return Tensor;
+   function Multiply (Value : Tensor; Scalar_Value : Long_Float) return Tensor;
+   function Power    (Value : Tensor; Exponent : Long_Float) return Tensor;
+   function Matmul   (Left, Right : Tensor) return Tensor;
+
+   function "+" (Left, Right : Tensor) return Tensor renames Add;
+   function "-" (Left, Right : Tensor) return Tensor renames Subtract;
+   function "*" (Left, Right : Tensor) return Tensor renames Multiply;
+   function "/" (Left, Right : Tensor) return Tensor renames Divide;
+   function "+" (Value : Tensor; Scalar_Value : Long_Float) return Tensor
+     renames Add;
+   function "*" (Value : Tensor; Scalar_Value : Long_Float) return Tensor
+     renames Multiply;
+
+   --  Regression losses compare predicted numbers with desired numbers.
+   function Mse_Loss (Output, Target : Tensor) return Tensor;
+   function Smooth_L1_Loss (Output, Target : Tensor) return Tensor;
+   function Bce_Loss (Output, Target : Tensor) return Tensor;
+
+   function Leaky_Relu
+     (X : Tensor; Negative_Slope : Long_Float := 0.01) return Tensor;
+   function Sigmoid (X : Tensor) return Tensor;
+   function Tanh (X : Tensor) return Tensor;
+   function Detach (X : Tensor) return Tensor;
    
    function Size (T : Tensor; Dimension_Idx : Int64_T) return Int64_T;
    
@@ -451,6 +482,95 @@ private
    with Import => True, 
      Convention => CPP, 
      External_Name => "tensor_nll_loss_sum_as_float";
+
+   function New_Tensor_Add
+     (Left, Right : Shadow_Tensor_Access;
+      E : Ada_C_Error_Access) return Shadow_Tensor_Access
+   with Import => True, Convention => CPP, External_Name => "new_tensor_add";
+
+   function New_Tensor_Subtract
+     (Left, Right : Shadow_Tensor_Access;
+      E : Ada_C_Error_Access) return Shadow_Tensor_Access
+   with Import => True, Convention => CPP,
+     External_Name => "new_tensor_subtract";
+
+   function New_Tensor_Multiply
+     (Left, Right : Shadow_Tensor_Access;
+      E : Ada_C_Error_Access) return Shadow_Tensor_Access
+   with Import => True, Convention => CPP,
+     External_Name => "new_tensor_multiply";
+
+   function New_Tensor_Divide
+     (Left, Right : Shadow_Tensor_Access;
+      E : Ada_C_Error_Access) return Shadow_Tensor_Access
+   with Import => True, Convention => CPP,
+     External_Name => "new_tensor_divide";
+
+   function New_Tensor_Add_Scalar
+     (Value : Shadow_Tensor_Access; Scalar_Value : C_Double;
+      E : Ada_C_Error_Access) return Shadow_Tensor_Access
+   with Import => True, Convention => CPP,
+     External_Name => "new_tensor_add_scalar";
+
+   function New_Tensor_Multiply_Scalar
+     (Value : Shadow_Tensor_Access; Scalar_Value : C_Double;
+      E : Ada_C_Error_Access) return Shadow_Tensor_Access
+   with Import => True, Convention => CPP,
+     External_Name => "new_tensor_multiply_scalar";
+
+   function New_Tensor_Power_Scalar
+     (Value : Shadow_Tensor_Access; Exponent : C_Double;
+      E : Ada_C_Error_Access) return Shadow_Tensor_Access
+   with Import => True, Convention => CPP,
+     External_Name => "new_tensor_power_scalar";
+
+   function New_Tensor_Matmul
+     (Left, Right : Shadow_Tensor_Access;
+      E : Ada_C_Error_Access) return Shadow_Tensor_Access
+   with Import => True, Convention => CPP,
+     External_Name => "new_tensor_matmul";
+
+   function New_Tensor_Mse_Loss
+     (Output, Target : Shadow_Tensor_Access;
+      E : Ada_C_Error_Access) return Shadow_Tensor_Access
+   with Import => True, Convention => CPP,
+     External_Name => "new_tensor_mse_loss";
+
+   function New_Tensor_Smooth_L1_Loss
+     (Output, Target : Shadow_Tensor_Access;
+      E : Ada_C_Error_Access) return Shadow_Tensor_Access
+   with Import => True, Convention => CPP,
+     External_Name => "new_tensor_smooth_l1_loss";
+
+   function New_Tensor_Bce_Loss
+     (Output, Target : Shadow_Tensor_Access;
+      E : Ada_C_Error_Access) return Shadow_Tensor_Access
+   with Import => True, Convention => CPP,
+     External_Name => "new_tensor_bce_loss";
+
+   function New_Tensor_Leaky_Relu
+     (Input : Shadow_Tensor_Access; Negative_Slope : C_Double;
+      E : Ada_C_Error_Access) return Shadow_Tensor_Access
+   with Import => True, Convention => CPP,
+     External_Name => "new_tensor_leaky_relu";
+
+   function New_Tensor_Sigmoid
+     (Input : Shadow_Tensor_Access;
+      E : Ada_C_Error_Access) return Shadow_Tensor_Access
+   with Import => True, Convention => CPP,
+     External_Name => "new_tensor_sigmoid";
+
+   function New_Tensor_Tanh
+     (Input : Shadow_Tensor_Access;
+      E : Ada_C_Error_Access) return Shadow_Tensor_Access
+   with Import => True, Convention => CPP,
+     External_Name => "new_tensor_tanh";
+
+   function New_Tensor_Detach
+     (Input : Shadow_Tensor_Access;
+      E : Ada_C_Error_Access) return Shadow_Tensor_Access
+   with Import => True, Convention => CPP,
+     External_Name => "new_tensor_detach";
    
    function Tensor_Size (T : Shadow_Tensor_Access;
                          Dimension_Idx : Int64_T;

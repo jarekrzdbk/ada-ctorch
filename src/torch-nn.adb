@@ -137,6 +137,27 @@ package body Torch.NN is
                                      A => Retval'Unchecked_Access);
       end return;
    end;
+
+   procedure Call_Conv1d_Forward_Method
+     (Result : Shadow_Tensor_Access;
+      M      : Shadow_Conv1d_Access;
+      X      : Shadow_Tensor_Access;
+      E      : Ada_C_Error_Access)
+   with
+     Import => True,
+     Convention => CPP,
+     External_Name => "call_conv1d_forward_method";
+
+   function Forward (Self : in out Conv1d; X : Tensor) return Tensor is
+      Ret : Tensor;
+      Err : aliased Ada_C_Error_Type;
+   begin
+      Call_Conv1d_Forward_Method
+        (Ret.Shadow_Tensor, Self.Shadow_Conv1d, X.Shadow_Tensor,
+         Err'Unchecked_Access);
+      Check_Error (Err);
+      return Ret;
+   end Forward;
    
    -- ------------------------------------------------------------------------
    
@@ -148,14 +169,23 @@ package body Torch.NN is
       end if;
    end;      
 
-   function Make_Conv2d_Options (X, Y : Int64_T; Kernel_Size : Int64_T)
+   function Make_Conv2d_Options
+     (X, Y        : Int64_T;
+      Kernel_Size : Int64_T;
+      Stride      : Int64_T := 1;
+      Padding     : Int64_T := 0;
+      Dilation    : Int64_T := 1;
+      Groups      : Int64_T := 1;
+      Bias        : Boolean := True)
                                 return Conv2d_Options 
    is
    begin
       return (
               Ada.Finalization.Limited_Controlled with
               Shadow_Conv2d_Options =>
-                New_AdaShadowConv2dOptions (X, Y, Kernel_Size)
+                New_AdaShadowConv2dOptions
+                  (X, Y, Kernel_Size, Stride, Padding, Dilation, Groups,
+                   (if Bias then 1 else 0))
              );
    end;
    
@@ -352,7 +382,138 @@ package body Torch.NN is
                                   X.Shadow_Tensor);
       return Ret;
    end;
+
+   -- -------------------------------------------------------------------------
+
+   overriding procedure Initialize (Layer : in out Conv_Transpose2d) is
+   begin
+      Layer.Shadow_Layer := New_Empty_Conv_Transpose2d;
+      if Layer.Shadow_Layer = null then
+         raise Storage_Error with "could not allocate ConvTranspose2d";
+      end if;
+   end Initialize;
+
+   overriding procedure Finalize (Layer : in out Conv_Transpose2d) is
+   begin
+      if Layer.Shadow_Layer /= null then
+         Delete_Conv_Transpose2d (Layer.Shadow_Layer);
+      end if;
+   end Finalize;
+
+   function Make_Conv_Transpose2d
+     (X, Y           : Int64_T;
+      Kernel_Size    : Int64_T;
+      Stride         : Int64_T := 1;
+      Padding        : Int64_T := 0;
+      Output_Padding : Int64_T := 0;
+      Bias           : Boolean := True) return Conv_Transpose2d
+   is
+      Err : aliased Ada_C_Error_Type;
+   begin
+      return Result : Conv_Transpose2d :=
+        (Ada.Finalization.Limited_Controlled with
+         Shadow_Layer => New_Conv_Transpose2d
+           (X, Y, Kernel_Size, Stride, Padding, Output_Padding,
+            (if Bias then 1 else 0), Err'Unchecked_Access))
+      do
+         Check_Error (Err);
+      end return;
+   end Make_Conv_Transpose2d;
+
+   procedure Call_Conv_Transpose2d_Forward
+     (Result : Shadow_Tensor_Access;
+      Layer  : Shadow_Conv_Transpose2d_Access;
+      X      : Shadow_Tensor_Access;
+      E      : Ada_C_Error_Access)
+   with Import => True, Convention => CPP,
+     External_Name => "call_conv_transpose2d_forward_method";
+
+   function Forward
+     (Self : in out Conv_Transpose2d; X : Tensor) return Tensor
+   is
+      Result : Tensor;
+      Err : aliased Ada_C_Error_Type;
+   begin
+      Call_Conv_Transpose2d_Forward
+        (Result.Shadow_Tensor, Self.Shadow_Layer, X.Shadow_Tensor,
+         Err'Unchecked_Access);
+      Check_Error (Err);
+      return Result;
+   end Forward;
+
+   overriding procedure Initialize (Layer : in out Batch_Norm2d) is
+   begin
+      Layer.Shadow_Layer := New_Empty_Batch_Norm2d;
+      if Layer.Shadow_Layer = null then
+         raise Storage_Error with "could not allocate BatchNorm2d";
+      end if;
+   end Initialize;
+
+   overriding procedure Finalize (Layer : in out Batch_Norm2d) is
+   begin
+      if Layer.Shadow_Layer /= null then
+         Delete_Batch_Norm2d (Layer.Shadow_Layer);
+      end if;
+   end Finalize;
+
+   function Make_Batch_Norm2d (Features : Int64_T) return Batch_Norm2d is
+      Err : aliased Ada_C_Error_Type;
+   begin
+      return Result : Batch_Norm2d :=
+        (Ada.Finalization.Limited_Controlled with
+         Shadow_Layer => New_Batch_Norm2d
+           (Features, Err'Unchecked_Access))
+      do
+         Check_Error (Err);
+      end return;
+   end Make_Batch_Norm2d;
+
+   procedure Call_Batch_Norm2d_Forward
+     (Result : Shadow_Tensor_Access;
+      Layer  : Shadow_Batch_Norm2d_Access;
+      X      : Shadow_Tensor_Access;
+      E      : Ada_C_Error_Access)
+   with Import => True, Convention => CPP,
+     External_Name => "call_batch_norm2d_forward_method";
+
+   function Forward (Self : in out Batch_Norm2d; X : Tensor) return Tensor is
+      Result : Tensor;
+      Err : aliased Ada_C_Error_Type;
+   begin
+      Call_Batch_Norm2d_Forward
+        (Result.Shadow_Tensor, Self.Shadow_Layer, X.Shadow_Tensor,
+         Err'Unchecked_Access);
+      Check_Error (Err);
+      return Result;
+   end Forward;
    
+   -- -------------------------------------------------------------------------
+
+   procedure Shadow_Register_Module (SM    : Shadow_Module_Access;
+                                     CName : Chars_Ptr;
+                                     CL    : Shadow_Conv1d_Access)
+   with Import => True,
+     Convention => CPP,
+     External_Name => "shadow_register_module_conv1d";
+
+   procedure Register_Module (M     : Module'Class;
+                              Name  : String;
+                              Layer : Conv1d'Class) is
+      C_Name : aliased Char_Array := To_C (Name);
+   begin
+      if Layer.Shadow_Conv1d = null then
+         raise PROGRAM_ERROR with
+           "Null shadow Conv1d layer in Register_Module";
+      end if;
+      if M.Shadow_Module = null then
+         raise PROGRAM_ERROR with
+           "Null shadow Module object in Register_Module";
+      end if;
+      Shadow_Register_Module (M.Shadow_Module,
+                              To_Chars_Ptr (C_Name'Unchecked_Access),
+                              Layer.Shadow_Conv1d);
+   end Register_Module;
+
    -- -------------------------------------------------------------------------
    
    procedure Shadow_Register_Module (SM    : Shadow_Module_Access;
@@ -385,7 +546,7 @@ package body Torch.NN is
                                      CL    : Shadow_Linear_Access)
      with Import => True,
      Convention => CPP,
-     External_Name => "shadow_register_module_conv2d";
+     External_Name => "shadow_register_module_linear";
    
    procedure Register_Module (M     : Module'Class; 
                               Name  : String;
@@ -410,7 +571,7 @@ package body Torch.NN is
                                      CL    : Shadow_Dropout2d_Access)
      with Import => True,
      Convention => CPP,
-     External_Name => "shadow_register_module_conv2d";
+     External_Name => "shadow_register_module_dropout";
    
    procedure Register_Module (M     : Module'Class; 
                               Name  : String;
@@ -429,6 +590,44 @@ package body Torch.NN is
                               To_Chars_Ptr (C_Name'Unchecked_Access),
                               Layer.Shadow_Dropout2d);
    end;
+
+   procedure Shadow_Register_Module
+     (SM : Shadow_Module_Access; CName : Chars_Ptr;
+      CL : Shadow_Conv_Transpose2d_Access)
+   with Import => True, Convention => CPP,
+     External_Name => "shadow_register_module_conv_transpose2d";
+
+   procedure Register_Module
+     (M : Module'Class; Name : String; Layer : Conv_Transpose2d'Class)
+   is
+      C_Name : aliased Char_Array := To_C (Name);
+   begin
+      if M.Shadow_Module = null or else Layer.Shadow_Layer = null then
+         raise Program_Error with "null ConvTranspose2d registration";
+      end if;
+      Shadow_Register_Module
+        (M.Shadow_Module, To_Chars_Ptr (C_Name'Unchecked_Access),
+         Layer.Shadow_Layer);
+   end Register_Module;
+
+   procedure Shadow_Register_Module
+     (SM : Shadow_Module_Access; CName : Chars_Ptr;
+      CL : Shadow_Batch_Norm2d_Access)
+   with Import => True, Convention => CPP,
+     External_Name => "shadow_register_module_batch_norm2d";
+
+   procedure Register_Module
+     (M : Module'Class; Name : String; Layer : Batch_Norm2d'Class)
+   is
+      C_Name : aliased Char_Array := To_C (Name);
+   begin
+      if M.Shadow_Module = null or else Layer.Shadow_Layer = null then
+         raise Program_Error with "null BatchNorm2d registration";
+      end if;
+      Shadow_Register_Module
+        (M.Shadow_Module, To_Chars_Ptr (C_Name'Unchecked_Access),
+         Layer.Shadow_Layer);
+   end Register_Module;
    
    function New_Parameters (S : Shadow_Module_Access) 
                            return Shadow_Vector_Of_Tensor_Access
@@ -479,5 +678,45 @@ package body Torch.NN is
    begin
       Shadow_Module_To_Device (M.Shadow_Module, D.Shadow_Device);
    end;
+
+   procedure Save_Shadow_Module
+     (S         : Shadow_Module_Access;
+      File_Name : Chars_Ptr;
+      Err       : Ada_C_Error_Access)
+   with
+     Import => True,
+     Convention => CPP,
+     External_Name => "shadow_module_save";
+
+   procedure Save (M : Module'Class; File_Name : String) is
+      C_File_Name : aliased Char_Array := To_C (File_Name);
+      Err         : aliased Ada_C_Error_Type;
+   begin
+      Save_Shadow_Module
+        (M.Shadow_Module,
+         To_Chars_Ptr (C_File_Name'Unchecked_Access),
+         Err'Unchecked_Access);
+      Check_Error (Err);
+   end Save;
+
+   procedure Load_Shadow_Module
+     (S         : Shadow_Module_Access;
+      File_Name : Chars_Ptr;
+      Err       : Ada_C_Error_Access)
+   with
+     Import => True,
+     Convention => CPP,
+     External_Name => "shadow_module_load";
+
+   procedure Load (M : Module'Class; File_Name : String) is
+      C_File_Name : aliased Char_Array := To_C (File_Name);
+      Err         : aliased Ada_C_Error_Type;
+   begin
+      Load_Shadow_Module
+        (M.Shadow_Module,
+         To_Chars_Ptr (C_File_Name'Unchecked_Access),
+         Err'Unchecked_Access);
+      Check_Error (Err);
+   end Load;
    
 end;

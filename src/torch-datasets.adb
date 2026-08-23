@@ -6,6 +6,27 @@ with GNAT.Source_Info; use GNAT.Source_Info;
 with Ada_C_Error_Codes; use Ada_C_Error_Codes;
 
 package body Torch.Datasets is
+
+   function New_Ada_Shadow_Tensor_Dataset
+     (Data, Targets : Shadow_Tensor_Access;
+      E             : Ada_C_Error_Access) return Ada_Shadow_Dataset_Access
+   with
+     Import => True,
+     Convention => CPP,
+     External_Name => "new_ada_shadow_tensor_dataset";
+
+   function Make_Tensor_Dataset (Data, Targets : Tensor) return Dataset is
+      Err : aliased Ada_C_Error_Type;
+   begin
+      return Result : Dataset :=
+        (Ada.Finalization.Limited_Controlled with
+         Shadow_Dataset => New_Ada_Shadow_Tensor_Dataset
+           (Data.Shadow_Tensor, Targets.Shadow_Tensor,
+            Err'Unchecked_Access))
+      do
+         Check_Error (Err);
+      end return;
+   end Make_Tensor_Dataset;
    
    procedure Delete_Ada_Shadow_Dataset (D : Ada_Shadow_Dataset_Access;
                                         E : Ada_C_Error_Access)

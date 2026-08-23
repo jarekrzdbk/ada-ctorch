@@ -3,6 +3,7 @@
 
 // uses:
 #include <torch/torch.h>
+#include <ada_c_error_code_helpers.h>
 
 #include <iostream>
 
@@ -81,6 +82,40 @@ extern "C" {
     {
         assert(shadow_module);
         shadow_module->to(*device);
+    }
+
+    void
+    shadow_module_save (struct AdaShadowModule* shadow_module,
+                        const char *file_name,
+                        ada_c_error_type *err)
+    {
+        try {
+            assert(shadow_module);
+            assert(file_name);
+            torch::serialize::OutputArchive archive;
+            shadow_module->save(archive);
+            archive.save_to(file_name);
+        }
+        catch (...) {
+            handle_exception(err, __FUNCTION__);
+        }
+    }
+
+    void
+    shadow_module_load (struct AdaShadowModule* shadow_module,
+                        const char *file_name,
+                        ada_c_error_type *err)
+    {
+        try {
+            assert(shadow_module);
+            assert(file_name);
+            torch::serialize::InputArchive archive;
+            archive.load_from(file_name);
+            shadow_module->load(archive);
+        }
+        catch (...) {
+            handle_exception(err, __FUNCTION__);
+        }
     }
     
 }; // extern "C"

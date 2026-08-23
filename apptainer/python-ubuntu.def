@@ -1,12 +1,16 @@
 BootStrap: localimage
-From: ubuntu_24.04.sif
+From: apptainer/ubuntu_24.04.sif
 
 %post
+   export DEBIAN_FRONTEND=noninteractive
    apt-get -y update
-   apt-get -y install valgrind duma electric-fence
-   apt-get -y install g++ libstdc++-11-dev  libstdc++-12-dev
-   apt-get -y install git
-   apt-get -y install python3 python-is-python3 python3-pip python3-venv virtualenv
+   apt-get -y install --no-install-recommends \
+      build-essential gnat cmake ninja-build ccache pkg-config \
+      git ca-certificates curl \
+      python3 python3-dev python-is-python3 python3-pip python3-venv virtualenv \
+      libopenblas-dev libnuma-dev libpng-dev libjpeg-turbo8-dev \
+      valgrind duma electric-fence
+   rm -rf /var/lib/apt/lists/*
 
 %environment
    export LC_ALL=C

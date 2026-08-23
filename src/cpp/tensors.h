@@ -14,7 +14,7 @@ struct AdaShadowTensor {
 
     AdaShadowTensor () {}
 
-    AdaShadowTensor (torch::Tensor& t) : tensor(t) {}
+    AdaShadowTensor (const torch::Tensor& t) : tensor(t) {}
 
 };
 

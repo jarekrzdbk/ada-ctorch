@@ -8,3 +8,11 @@ Makeconfig-run
 b~*
 *.ali
 *.o
+/apptainer/*.sif
+/artifacts/
+/data/
+/externals/install/
+/externals/pytorch/
+/generated/*.ads
+/tools/__pycache__/
+

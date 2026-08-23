@@ -23,6 +23,13 @@ package Torch.NN is
    procedure Eval (M : Module);
    
    procedure To (M : Module; D : Device_Type'Class);
+
+   -- Save and restore all parameters and buffers belonging to M and its
+   -- registered submodules.  The model architecture must be constructed and
+   -- registered before Load is called.
+   procedure Save (M : Module'Class; File_Name : String);
+
+   procedure Load (M : Module'Class; File_Name : String);
    
    -- ------------------------------------------------------------------------
    
@@ -50,6 +57,9 @@ package Torch.NN is
    function Make_Conv1d (Options : Conv1d_Options'Class) return Conv1d;
    
    function Make_Conv1d (X, Y : Int64_T; Kernel_Size : Int64_T) return Conv1d;
+
+   --  X must have shape [batch, input channels, sequence length].
+   function Forward (Self : in out Conv1d; X : Tensor) return Tensor;
    
    -- ------------------------------------------------------------------------
    
@@ -61,7 +71,12 @@ package Torch.NN is
    function Make_Conv2d_Options
      (
       X, Y : Int64_T;
-      Kernel_Size : Int64_T
+      Kernel_Size : Int64_T;
+      Stride      : Int64_T := 1;
+      Padding     : Int64_T := 0;
+      Dilation    : Int64_T := 1;
+      Groups      : Int64_T := 1;
+      Bias        : Boolean := True
      ) return Conv2d_Options;
    
    -- ------------------------------------------------------------------------
@@ -105,11 +120,43 @@ package Torch.NN is
    procedure Finalize (C : in out Dropout2d);
    
    function Forward (Self : in out Dropout2d; X: Tensor) return Tensor;
+
+   --  A transposed convolution learns how to enlarge an image.  It is the
+   --  core image-growing layer used by generator networks such as DCGAN.
+   type Conv_Transpose2d is new Ada.Finalization.Limited_Controlled with private;
+
+   overriding procedure Initialize (Layer : in out Conv_Transpose2d);
+   overriding procedure Finalize (Layer : in out Conv_Transpose2d);
+
+   function Make_Conv_Transpose2d
+     (X, Y           : Int64_T;
+      Kernel_Size    : Int64_T;
+      Stride         : Int64_T := 1;
+      Padding        : Int64_T := 0;
+      Output_Padding : Int64_T := 0;
+      Bias           : Boolean := True) return Conv_Transpose2d;
+
+   function Forward
+     (Self : in out Conv_Transpose2d; X : Tensor) return Tensor;
+
+   --  Batch normalization keeps each channel's scale well behaved while a
+   --  network trains, which is especially useful in deeper networks.
+   type Batch_Norm2d is new Ada.Finalization.Limited_Controlled with private;
+
+   overriding procedure Initialize (Layer : in out Batch_Norm2d);
+   overriding procedure Finalize (Layer : in out Batch_Norm2d);
+
+   function Make_Batch_Norm2d (Features : Int64_T) return Batch_Norm2d;
+   function Forward (Self : in out Batch_Norm2d; X : Tensor) return Tensor;
    
    -- -------------------------------------------------------------------------
    
    -- Functions for registering different (sub)modules:
    
+   procedure Register_Module (M : Module'Class;
+                              Name : String;
+                              Layer : Conv1d'Class);
+
    procedure Register_Module (M : Module'Class; 
                               Name : String;
                               Layer : Conv2d'Class);
@@ -121,6 +168,14 @@ package Torch.NN is
    procedure Register_Module (M : Module'Class; 
                               Name : String;
                               Layer : Dropout2d'Class);
+
+   procedure Register_Module (M : Module'Class;
+                              Name : String;
+                              Layer : Conv_Transpose2d'Class);
+
+   procedure Register_Module (M : Module'Class;
+                              Name : String;
+                              Layer : Batch_Norm2d'Class);
    
 private
    
@@ -243,7 +298,12 @@ private
    end record;
    
    function New_AdaShadowConv2dOptions (X, Y : Int64_T;
-                                        Kernel_Size : Int64_T
+                                        Kernel_Size : Int64_T;
+                                        Stride      : Int64_T;
+                                        Padding     : Int64_T;
+                                        Dilation    : Int64_T;
+                                        Groups      : Int64_T;
+                                        Bias        : UInt8_T
                                        ) return Shadow_Conv2d_Options_Access
    with Import => True,
      Convention => CPP,
@@ -337,5 +397,52 @@ private
      with Import => True,
      Convention => CPP,
      External_Name => "delete_AdaShadowDropout2d";
+
+   -- ------------------------------------------------------------------------
+
+   type Shadow_Conv_Transpose2d_Type is null record;
+   type Shadow_Conv_Transpose2d_Access is access Shadow_Conv_Transpose2d_Type;
+
+   type Conv_Transpose2d is new Ada.Finalization.Limited_Controlled with record
+      Shadow_Layer : Shadow_Conv_Transpose2d_Access;
+   end record;
+
+   function New_Empty_Conv_Transpose2d return Shadow_Conv_Transpose2d_Access
+   with Import => True, Convention => CPP,
+     External_Name => "new_ada_shadow_conv_transpose2d_empty";
+
+   function New_Conv_Transpose2d
+     (X, Y, Kernel_Size, Stride, Padding, Output_Padding : Int64_T;
+      Bias : UInt8_T;
+      E : Ada_C_Error_Access) return Shadow_Conv_Transpose2d_Access
+   with Import => True, Convention => CPP,
+     External_Name => "new_ada_shadow_conv_transpose2d";
+
+   procedure Delete_Conv_Transpose2d (Layer : Shadow_Conv_Transpose2d_Access)
+   with Import => True, Convention => CPP,
+     External_Name => "delete_ada_shadow_conv_transpose2d";
+
+   -- ------------------------------------------------------------------------
+
+   type Shadow_Batch_Norm2d_Type is null record;
+   type Shadow_Batch_Norm2d_Access is access Shadow_Batch_Norm2d_Type;
+
+   type Batch_Norm2d is new Ada.Finalization.Limited_Controlled with record
+      Shadow_Layer : Shadow_Batch_Norm2d_Access;
+   end record;
+
+   function New_Empty_Batch_Norm2d return Shadow_Batch_Norm2d_Access
+   with Import => True, Convention => CPP,
+     External_Name => "new_ada_shadow_batch_norm2d_empty";
+
+   function New_Batch_Norm2d
+     (Features : Int64_T;
+      E : Ada_C_Error_Access) return Shadow_Batch_Norm2d_Access
+   with Import => True, Convention => CPP,
+     External_Name => "new_ada_shadow_batch_norm2d";
+
+   procedure Delete_Batch_Norm2d (Layer : Shadow_Batch_Norm2d_Access)
+   with Import => True, Convention => CPP,
+     External_Name => "delete_ada_shadow_batch_norm2d";
    
 end Torch.NN;

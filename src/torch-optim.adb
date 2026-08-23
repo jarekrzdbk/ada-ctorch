@@ -1,6 +1,44 @@
 with GNAT.Source_Info; use GNAT.Source_Info;
 
 package body Torch.Optim is
+
+   overriding procedure Finalize (Adam : in out Adam_Type) is
+   begin
+      if Adam.Shadow_Adam /= null then
+         Delete_Shadow_Adam (Adam.Shadow_Adam);
+      end if;
+   end Finalize;
+
+   function Make_Adam_Optimiser
+     (Parameters    : Vector_Of_Tensor_Type;
+      Learning_Rate : Long_Float := 0.001;
+      Beta_1        : Long_Float := 0.9;
+      Beta_2        : Long_Float := 0.999;
+      Weight_Decay  : Long_Float := 0.0) return Adam_Type
+   is
+   begin
+      return Result : Adam_Type :=
+        (Ada.Finalization.Limited_Controlled with
+         Shadow_Adam => New_Shadow_Adam
+           (Parameters.Shadow_Vector,
+            Double (Learning_Rate), Double (Beta_1), Double (Beta_2),
+            Double (Weight_Decay)))
+      do
+         if Result.Shadow_Adam = null then
+            raise Storage_Error with "could not allocate Adam optimiser";
+         end if;
+      end return;
+   end Make_Adam_Optimiser;
+
+   procedure Zero_Grad (Adam : in out Adam_Type) is
+   begin
+      Adam_Zero_Grad (Adam.Shadow_Adam);
+   end Zero_Grad;
+
+   procedure Step (Adam : in out Adam_Type) is
+   begin
+      Adam_Step (Adam.Shadow_Adam);
+   end Step;
    
    overriding
    procedure Finalize (SGD : in out SGD_Type) is
